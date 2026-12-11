@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>DBS Bank India — digibank Savings Account Conversational Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --dbs-red:#E31837;
+  --dbs-dark:#14181F;
+  --dbs-charcoal:#222834;
+  --grad:linear-gradient(95deg,#E31837 0%,#A61028 100%);
+  --grad-soft:linear-gradient(135deg,#FFF5F6 0%,#F8FAFC 100%);
+  --ink:#14181F;
+  --ink2:#4B5565;
+  --ink3:#7A8599;
+  --bg:#F3F5F8;
+  --white:#FFFFFF;
+  --line:#E3E7EE;
+  --green:#0E8A4E;
+  --green-bg:#E8F8F0;
+  --amber:#B45309;
+  --amber-bg:#FEF3C7;
+  --red:#C81E1E;
+  --user-bg:#FDECEF;
+  --sh1:0 2px 8px rgba(20,24,31,.06);
+  --sh2:0 6px 20px rgba(20,24,31,.11);
+  --ff:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;margin:0;padding:0;background:#E5E9F0;color:var(--ink);font-family:var(--ff);font-size:13.5px;line-height:19px;display:flex;justify-content:center;align-items:center;overflow:hidden}
+button,input,select{font:inherit;color:inherit;cursor:pointer}
+input{cursor:text}
+.ic{fill:currentColor;flex:none;display:block}
+
+/* App Frame */
+#frame{position:relative;width:100%;max-width:412px;height:96dvh;max-height:820px;background:var(--bg);border-radius:30px;border:8px solid #14181F;box-shadow:0 20px 50px rgba(20,24,31,.28);overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:500px){#frame{max-width:100%;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none}}
+#main{display:flex;flex-direction:column;flex:1;min-height:0;position:relative}
+
+/* Header */
+#hdr{background:var(--white);min-height:50px;padding:0 12px 0 8px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);z-index:6;flex:none}
+#back{width:34px;height:34px;border:0;background:none;display:grid;place-items:center;border-radius:50%;color:var(--dbs-dark)}
+#back[hidden]{display:none}
+.brand{display:flex;align-items:center;gap:8px;flex:1;padding-left:4px}
+#back:not([hidden]) + .brand{padding-left:0}
+.dbs-badge{background:var(--dbs-red);color:#fff;font-weight:800;font-size:11px;letter-spacing:.6px;padding:4px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
+.hdr-title{font-weight:700;font-size:14px;color:var(--dbs-dark)}
+.hdr-sub{font-size:10.5px;color:var(--dbs-red);font-weight:700}
+#pmBtn{border:1px solid var(--line);background:#F8FAFC;color:var(--dbs-dark);font-weight:700;font-size:11px;padding:5px 9px;border-radius:8px;display:inline-flex;align-items:center;gap:4px}
+
+/* Conversational Stream */
+#stream{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 12px 18px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+#stream>*{flex:none;max-width:100%}
+.in{animation:fadeUp .24s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* DIGI Avatar & Chat Bubbles */
+.tia-row{display:flex;gap:8px;align-items:flex-start;width:100%}
+.tia-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#14181F,#E31837);color:#fff;font-weight:800;font-size:10px;display:grid;place-items:center;flex:none;box-shadow:0 2px 6px rgba(20,24,31,.18);position:relative}
+.tia-av::after{content:"";position:absolute;right:0;bottom:0;width:8px;height:8px;border-radius:50%;background:#16A34A;border:1.5px solid #fff}
+.bubble{background:var(--white);border:1px solid #EAECEF;box-shadow:var(--sh1);border-radius:4px 14px 14px 14px;padding:10px 12px;flex:1;min-width:0;word-wrap:break-word;font-size:13px;line-height:18.5px;color:var(--ink)}
+.bubble.user{background:var(--user-bg);border-color:#F8C8D0;border-radius:14px 14px 2px 14px;padding:8px 12px;align-self:flex-end;box-shadow:none;width:auto;max-width:84%;flex:none;color:var(--dbs-dark);font-weight:600}
+
+/* Typing & Loader */
+.typing{display:inline-flex;gap:4px;align-items:center;background:var(--white);border:1px solid #EAECEF;border-radius:4px 14px 14px 14px;padding:10px 14px;box-shadow:var(--sh1)}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--dbs-red);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.16s}.typing i:nth-child(3){animation-delay:.32s}
+@keyframes dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.loadline{align-self:flex-start;display:flex;align-items:center;gap:6px;color:var(--dbs-red);font-size:11.5px;font-weight:600;padding:2px 4px}
+.spark{color:var(--dbs-red)}
+
+/* Interactive Cards */
+.card{background:var(--white);border:1px solid #E5E8EF;border-radius:16px;box-shadow:var(--sh1);padding:14px;width:100%;align-self:flex-start}
+.card h3,.card .ttl{margin:0 0 8px;font-size:14.5px;line-height:20px;font-weight:700;color:var(--dbs-dark)}
+.card.done{opacity:.78}.snap{pointer-events:none}
+
+/* Buttons */
+.btn{min-height:42px;padding:9px 14px;border:0;border-radius:22px;background:var(--grad);color:#fff;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(227,24,55,.24);transition:opacity .15s}
+.btn.sec{background:var(--white);color:var(--dbs-dark);border:1.5px solid #CBD2DF;box-shadow:none}
+.btn[disabled],.btn[aria-disabled=true]{background:#CBD5E1;color:#fff;box-shadow:none;cursor:not-allowed}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;width:100%}.row>.btn{flex:1 1 0;min-width:0}
+.link{border:0;background:none;color:var(--dbs-red);font-weight:700;text-decoration:underline;padding:0;font-size:inherit}
+
+/* Clean Entry Card (Page 1) */
+.hero-card{background:linear-gradient(155deg,#14181F 0%,#262C3A 62%,#8C1124 100%);color:#fff;border-radius:20px;padding:20px 16px 16px;box-shadow:var(--sh2)}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(227,24,55,.22);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:.3px;margin-bottom:12px}
+.hero-card h2{margin:0 0 12px;font-size:21px;line-height:27px;font-weight:800}
+.hero-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.hero-pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:4px 10px;font-size:11px;font-weight:600;color:#F8FAFC}
+.hero-cta-box{background:#fff;color:var(--ink);border-radius:14px;padding:12px;text-align:center}
+.hero-cta-box .promo{color:var(--dbs-red);font-weight:700;font-size:12.5px;margin-bottom:10px}
+
+/* Animated Loader Card */
+.loader-card{background:#fff;border:1px solid #E5E8EF;border-radius:18px;padding:18px 16px;box-shadow:var(--sh2)}
+.loader-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.loader-spin{width:28px;height:28px;border-radius:50%;border:3px solid #E2E8F0;border-top-color:var(--dbs-red);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-steps{display:flex;flex-direction:column;gap:9px}
+.l-step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink3);transition:color .2s}
+.l-step.active{color:var(--dbs-dark);font-weight:700}
+.l-step.done{color:var(--green);font-weight:600}
+.l-dot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:#E2E8F0;color:#fff;flex:none}
+.l-step.active .l-dot{background:var(--dbs-red)}
+.l-step.done .l-dot{background:var(--green)}
+
+/* Chips, Inputs & Toggles */
+.m-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.m-chip{border:1px solid var(--line);background:#F8FAFC;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:600;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.m-chip[aria-pressed=true]{background:#FFF0F2;border-color:var(--dbs-red);color:var(--dbs-dark);font-weight:700}
+.fld{margin-bottom:10px}
+.fld label.l{display:block;font-size:12px;font-weight:700;color:var(--dbs-dark);margin-bottom:4px}
+.fld input,.fld select{width:100%;min-height:42px;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font-size:14px;outline:none}
+.fld input:focus,.fld select:focus{border-color:var(--dbs-red)}
+.fld .sub-ok{font-size:11px;font-weight:700;color:var(--green);margin-top:4px;display:flex;align-items:center;gap:4px}
+.tog-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FAFBFD;margin-bottom:8px}
+.tog-row .qt{font-size:12.5px;font-weight:600;color:var(--ink);flex:1;line-height:17.5px}
+.sw{width:44px;height:24px;border-radius:12px;background:#CBD5E1;position:relative;flex:none;border:0;transition:background .18s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw[aria-checked=true]{background:var(--dbs-red)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+.sw-lbl{font-size:10px;font-weight:800;color:var(--ink2);margin-left:4px;min-width:22px;text-align:right}
+
+/* Account Variant Cards */
+.q-bar{display:flex;justify-content:space-between;align-items:center;background:var(--grad-soft);border:1px solid #F6D0D6;border-radius:12px;padding:9px 12px;margin-bottom:10px}
+.q-bar b{font-size:15px;color:var(--dbs-dark)}
+.plans-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.p-card{border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;background:#fff;text-align:center;position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:126px}
+.p-card[aria-checked=true]{border-color:var(--dbs-red);background:#FFF8F9;box-shadow:0 3px 10px rgba(227,24,55,.12)}
+.p-badge{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--dbs-dark);color:#fff;font-size:9px;font-weight:800;padding:2px 7px;border-radius:8px;white-space:nowrap}
+.p-badge.rec{background:var(--dbs-red)}
+.p-name{font-size:11.5px;font-weight:800;color:var(--dbs-dark);line-height:14px;margin-top:4px}
+.p-off{display:inline-block;background:var(--green-bg);color:var(--green);font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:4px;margin:4px auto}
+.p-price{font-size:13.5px;font-weight:800;color:var(--ink)}
+.p-gst{font-size:9.5px;color:var(--ink3);font-weight:600}
+
+/* Debit Card & KYC Mode Cards */
+.addon{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.addon.on{border-color:var(--dbs-red);background:#FFF8F9}
+.addon b{font-size:13px;color:var(--dbs-dark);display:block}
+.addon p{margin:2px 0 4px;font-size:11px;line-height:15px;color:var(--ink2)}
+.add-btn{border:1.5px solid var(--dbs-dark);background:#fff;color:var(--dbs-dark);font-weight:700;font-size:11.5px;padding:5px 12px;border-radius:16px;white-space:nowrap}
+.addon.on .add-btn{background:var(--dbs-red);border-color:var(--dbs-red);color:#fff}
+
+/* OTP & Summary */
+.otp-row{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.otp-row input{width:46px;height:48px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:18px;font-weight:800;color:var(--dbs-dark)}
+.sum-box{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.sum-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0}
+.sum-row span{color:var(--ink2)}.sum-row b{color:var(--ink)}
+
+/* Bottom Docked DIGI Composer */
+#composer{flex:none;padding:6px 10px 10px;background:linear-gradient(to bottom,rgba(243,245,248,0),var(--bg) 22%);z-index:7}
+.cbox{background:var(--white);border-radius:16px;box-shadow:var(--sh2);padding:8px 10px;border:1px solid #DDE2EB}
+.nudges{display:flex;gap:6px;overflow-x:auto;padding-bottom:7px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.nudges::-webkit-scrollbar{display:none}
+.nudge{flex:none;background:#FFF5F6;border:1px solid #F7C6CE;border-radius:18px;padding:5px 10px;font-size:11.5px;font-weight:600;color:var(--dbs-dark);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.nudge:hover{background:#FFE8EC}
+#tiaForm{display:flex;gap:6px;align-items:center;border-top:1px solid #EEF1F6;padding-top:5px}
+.tia-mini{width:26px;height:26px;border-radius:50%;background:var(--dbs-red);color:#fff;font-size:8.5px;font-weight:800;display:grid;place-items:center;flex:none}
+#tiaInput{flex:1;min-width:0;border:0;outline:none;font-size:13.5px;min-height:32px;background:none}
+#tiaSend{width:32px;height:32px;border-radius:50%;border:0;background:var(--grad);color:#fff;display:grid;place-items:center;flex:none}
+#tiaSend:disabled{background:#E2E8F0;color:#94A3B8;cursor:not-allowed}
+.disc{font-size:9.5px;color:var(--ink3);text-align:center;margin-top:3px}
+
+/* Collapse Read More & Feedback */
+.aitxt.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fb{display:flex;gap:6px;margin-top:5px;align-items:center}
+.fb button{border:0;background:none;padding:2px 5px;color:var(--ink3);font-size:11px;border-radius:6px}
+.fb button[aria-pressed=true]{color:var(--dbs-red);background:#FFF0F2;font-weight:700}
+
+/* Overlay Sheet & PM Drawer */
+#overlay{position:absolute;inset:0;z-index:20;pointer-events:none}
+#overlay>*{pointer-events:auto}
+.scrim{position:absolute;inset:0;background:rgba(20,24,31,.52)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;max-height:86%;display:flex;flex-direction:column;box-shadow:var(--sh2)}
+.sh-h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sh-h h2{margin:0;font-size:15px;color:var(--dbs-dark)}
+.sh-b{flex:1;overflow-y:auto;padding:12px 16px}
+.xbtn{width:30px;height:30px;border:0;background:#F1F5F9;border-radius:50%;display:grid;place-items:center;font-weight:700}
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.kpi{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.kpi span{font-size:10px;color:var(--ink3);display:block}.kpi b{font-size:13.5px;color:var(--dbs-dark)}
+.tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.tbl th{background:#F1F5F9;color:var(--dbs-dark)}
+#toast{position:absolute;left:16px;right:16px;bottom:84px;z-index:30;display:flex;justify-content:center;pointer-events:none}
+#toast div{background:var(--dbs-dark);color:#fff;border-radius:10px;padding:8px 14px;font-size:12px;box-shadow:var(--sh2)}
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="main">
+    <header id="hdr">
+      <button id="back" aria-label="Go back" hidden>
+        <svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M10.8 12l5 5-1.4 1.4L8 12l6.4-6.4L15.8 7z"/></svg>
+      </button>
+      <div class="brand">
+        <span class="dbs-badge">DBS</span>
+        <div>
+          <div class="hdr-title">digibank Savings Account</div>
+          <div class="hdr-sub">DIGI Onboarding Co-Pilot · Up to 5% p.a.*</div>
+        </div>
+      </div>
+      <button id="pmBtn" type="button">☰ PM View</button>
+    </header>
+
+    <main id="stream" role="log" aria-live="polite"></main>
+
+    <footer id="composer">
+      <div class="cbox">
+        <div class="nudges" id="nudges" aria-label="DIGI suggested questions"></div>
+        <form id="tiaForm" autocomplete="off">
+          <span class="tia-mini">DIGI</span>
+          <input id="tiaInput" type="text" enterkeyhint="send" placeholder="Ask DIGI about interest slabs, Video KYC, MAB, debit cards...">
+          <button id="tiaSend" type="submit" aria-label="Send" disabled>
+            <svg class="ic" width="15" height="15" viewBox="0 0 24 24"><path d="M13 7.8V20h-2V7.8l-5.4 5.4-1.4-1.4L12 4l7.8 7.8-1.4 1.4z"/></svg>
+          </button>
+        </form>
+        <div class="disc">DIGI is grounded in DBS Bank India digibank terms &amp; RBI KYC guidelines.</div>
+      </div>
+    </footer>
+  </div>
+  <div id="overlay"></div>
+  <div id="toast" aria-live="polite"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => Math.round(n).toLocaleString('en-IN');
+const inr = n => '₹' + fmt(n);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const PIN_MAP = {
+  '400051': 'BKC, MUMBAI, MAHARASHTRA',
+  '122002': 'GURUGRAM, HARYANA',
+  '560001': 'BENGALURU, KARNATAKA',
+  '110001': 'NEW DELHI, DELHI',
+  '246149': 'KOTDWARA, UTTARAKHAND'
+};
+
+const VARIANTS = {
+  standard: { id:'standard', name:'digiSavings Standard', badge:'Popular', badgeCls:'', mab:10000, mabTxt:'₹10,000 MAB', card:'Visa Platinum Debit', desc:'Everyday digital savings with up to 5.00% p.a. progressive interest & zero hidden fees.' },
+  zero: { id:'zero', name:'Zero-Balance / Salary', badge:'Zero MAB', badgeCls:'rec', mab:0, mabTxt:'₹0 Minimum Balance', card:'Visa Classic / Corporate', desc:'Zero minimum balance requirement for corporate salary credits or eligible digital accounts.' },
+  prime: { id:'prime', name:'digibank PRIME', badge:'Privileged', badgeCls:'', mab:100000, mabTxt:'₹1,00,000 TRV/MAB', card:'Visa Signature Metal/Lounge', desc:'Complimentary airport lounge access, 24x7 priority support & ₹5L personal accident cover.' }
+};
+
+const CARDS = [
+  { id:'virtual', name:'Instant Virtual Visa Card (Free)', desc:'Zero annual fee. Ready immediately upon account activation for UPI, online shopping & contactless tap.', fee:0 },
+  { id:'platinum', name:'Physical Visa Platinum Debit Card', desc:'Delivered in 4–5 working days. Higher ATM/POS limits + complimentary domestic lounge offers.', fee:150 },
+  { id:'signature', name:'Physical Visa Signature Debit Card', desc:'Complimentary for digibank PRIME. 2 domestic airport lounge visits/quarter + travel & dining privileges.', fee:299 }
+];
+
+const STAGE_CHIPS = {
+  splash: ['How is 5% p.a. interest calculated?', 'Is zero-balance account available?', 'How long does Video KYC take?'],
+  mobile_lead: ['Why is Aadhaar-linked mobile needed?', 'What if my PIN has no branch?', 'Are deposits insured up to ₹5 Lakhs?'],
+  variant_select: ['Standard vs Zero-Balance vs PRIME?', 'What happens if MAB drops below ₹10k?', 'How does progressive slab interest work?'],
+  kyc_pan_aadhaar: ['Why are both PAN & Aadhaar required?', 'Is Aadhaar OTP data safe & encrypted?', 'What if my mobile isn’t Aadhaar-linked?'],
+  personal_profile: ['What is FATCA tax residency?', 'Why ask occupation & annual income?', 'Who counts as a PEP?'],
+  debit_card_nominee: ['Virtual vs Physical Debit Card?', 'Can I skip nominee for now?', 'Are NEFT, RTGS & IMPS free?'],
+  kyc_mode: ['Video KYC vs OTP-based KYC limits?', 'What documents do I need on Video KYC?', 'When are Video KYC agents available?'],
+  initial_funding: ['Is initial funding mandatory?', 'Can I withdraw my initial deposit anytime?', 'How does UPI auto-funding work?'],
+  review_activate: ['When do I get my Account No. & IFSC?', 'How do I link my new account to UPI?', 'Is there any lock-in period?']
+};
+
+/* State */
+const S = {
+  step: 'splash',
+  hist: [],
+  mobile: '9820451190',
+  email: 'ritik.v.agrawal@gmail.com',
+  pin: '122002',
+  isSalariedZero: false,
+  variant: 'standard',
+  calcBal: 300000,
+  pan: 'BZQPA0719Q',
+  aadhaarLast4: '4821',
+  eKycDone: false,
+  fullName: 'Ritik Agrawal',
+  dob: '24/10/1997',
+  address: 'Sector 44, Gurugram, Haryana',
+  occupation: 'Salaried - Private Sector',
+  incomeSlab: '₹10L – ₹25L',
+  indianTaxOnly: true,
+  isPep: false,
+  cardType: 'virtual',
+  nomineeName: 'Meenakshi',
+  nomineeRel: 'Mother',
+  kycMode: 'vcip',
+  fundAmount: 10000,
+  tncAgreed: false,
+  els: [],
+  aiLast: null,
+  usedChips: {},
+  w: 0.68,
+  c: 0.62,
+  logs: []
+};
+
+function getVelocityMode(){
+  if(S.w > 0.74 && S.c > 0.74) return 'Sprint Mode';
+  if(S.w >= 0.45 && S.c >= 0.45) return 'Guide Mode';
+  return 'Reassure Mode';
+}
+
+/* DBS India Progressive Savings Interest Calculator (2.50% up to 2L, 5.00% >2L to 50L, 4.00% >50L) */
+function calcAnnualInterest(bal){
+  let interest = 0;
+  if(bal <= 200000){
+    interest = bal * 0.025;
+  } else if(bal <= 5000000){
+    interest = (200000 * 0.025) + ((bal - 200000) * 0.05);
+  } else {
+    interest = (200000 * 0.025) + (4800000 * 0.05) + ((bal - 5000000) * 0.04);
+  }
+  return Math.round(interest);
+}
+
+/* Comprehensive DBS India & RBI Onboarding Knowledge Base */
+const KB_TOPICS = [
+  {
+    keys: ['5% p.a', 'interest calculated', 'progressive slab', 'interest rate', '2.50%', '5.00%'],
+    ans: 'DBS Bank India calculates savings interest daily on a progressive slab basis (paid quarterly): 2.50% p.a. on balances up to ₹2 Lakhs, 5.00% p.a. on incremental balances above ₹2 Lakhs up to ₹50 Lakhs, and 4.00% p.a. above ₹50 Lakhs.'
+  },
+  {
+    keys: ['zero-balance', 'zero balance', 'zero mab', 'salary account', 'without minimum balance'],
+    ans: 'Yes! Selecting the Zero-Balance / Corporate Salary variant gives you ₹0 Monthly Average Balance (MAB) requirement when opened under an eligible corporate salary tie-up or zero-balance digital program, while still earning up to 5.00% p.a. interest.'
+  },
+  {
+    keys: ['video kyc', 'v-cip', 'vcip', 'how long', 'agents available'],
+    ans: 'RBI-compliant Video KYC (V-CIP) takes under 3 minutes on your phone camera. Keep your original physical PAN card and a blank paper + black/blue pen handy; agents are available daily from 8:00 AM to 10:00 PM IST.'
+  },
+  {
+    keys: ['otp-based kyc', 'otp kyc', '1 lakh', '2 lakh', 'kyc limits', 'video kyc vs otp'],
+    ans: 'Under RBI rules, an OTP-only e-KYC account is capped at ₹1 Lakh maximum balance and ₹2 Lakhs aggregate annual credits, and must be upgraded via Video KYC within 12 months. Completing Video KYC right now unlocks unlimited deposits and full banking privileges immediately.'
+  },
+  {
+    keys: ['aadhaar-linked mobile', 'mobile isn’t aadhaar', 'not linked', 'mobile needed'],
+    ans: 'UIDAI sends a 6-digit OTP to your Aadhaar-registered mobile number to authenticate paperless e-KYC in seconds. If your current number isn’t linked to Aadhaar, you can update it at an Aadhaar Seva Kendra first or opt for assisted biometric KYC.'
+  },
+  {
+    keys: ['pin has no branch', '350', 'branch', 'serviceable'],
+    ans: 'DBS Bank India serves 350+ cities digitally via digibank, with physical branches across major hubs and courier delivery of physical debit cards & chequebooks to serviceable PIN codes nationwide.'
+  },
+  {
+    keys: ['5 lakhs', 'dicgc', 'safe', 'deposit insurance', 'asia’s safest'],
+    ans: 'DBS Bank India Limited is a wholly-owned subsidiary scheduled commercial bank regulated by the RBI, and every depositor is insured up to ₹5 Lakhs (principal + interest) under DICGC—backed by DBS Group, recognized as Asia’s Safest Bank.'
+  },
+  {
+    keys: ['standard vs zero-balance', 'prime', 'compare variants', 'which account'],
+    ans: 'digiSavings Standard requires ₹10,000 MAB for everyday high-yield banking; Zero-Balance / Salary waives MAB for corporate salary users; and digibank PRIME (₹1L TRV/MAB) adds complimentary airport lounge access, priority 24x7 concierge, and ₹5L personal accident cover.'
+  },
+  {
+    keys: ['mab drops', 'non-maintenance', 'shortfall', 'penalty', 'minimum balance'],
+    ans: 'If your Monthly Average Balance falls below the required threshold (₹10,000 for Standard), a nominal non-maintenance fee (typically 4% of the shortfall capped per DBS schedule of charges) applies—Zero-Balance accounts incur ₹0 shortfall fees.'
+  },
+  {
+    keys: ['both pan', 'pan & aadhaar', 'why are both'],
+    ans: 'PAN is mandatory under Income Tax & RBI rules for financial account opening and TDS reporting, while Aadhaar e-KYC provides instant government-verified identity and address proof without uploading physical PDFs.'
+  },
+  {
+    keys: ['safe & encrypted', 'uidai', 'data privacy', 'aadhaar safe'],
+    ans: 'Your Aadhaar verification runs directly over UIDAI’s encrypted gateway using a one-time token—DBS never stores your raw Aadhaar biometrics and masks your Aadhaar number per RBI regulations.'
+  },
+  {
+    keys: ['fatca', 'tax residency', 'crs', 'nri'],
+    ans: 'FATCA/CRS is a mandatory global tax-compliance declaration confirming you are a tax resident solely of India. (NRIs/OCIs with foreign tax residency open dedicated NRE/NRO digibank accounts instead.)'
+  },
+  {
+    keys: ['occupation', 'annual income', 'why ask'],
+    ans: 'RBI Anti-Money Laundering (AML) guidelines require banks to record occupation and gross annual income bands during onboarding so expected account turnover is profiled accurately.'
+  },
+  {
+    keys: ['pep', 'politically exposed'],
+    ans: 'Politically Exposed Persons (PEPs) are individuals entrusted with prominent public functions (heads of state, senior politicians, judicial/military officials) or their immediate family members, requiring enhanced regulatory due diligence under RBI KYC norms.'
+  },
+  {
+    keys: ['virtual vs physical', 'debit card', 'annual fee'],
+    ans: 'The Instant Virtual Visa Debit Card is completely free (₹0 annual fee) and works immediately for UPI and online payments. You can also order a physical Visa Platinum (₹150/yr) or Signature card (₹299/yr, free for PRIME) for ATM withdrawals and tap-to-pay.'
+  },
+  {
+    keys: ['skip nominee', 'nominee', 'add nominee'],
+    ans: 'Adding a nominee takes 10 seconds and ensures seamless claim settlement for your family—though RBI rules allow you to opt out if you explicitly confirm, and you can add or edit your nominee anytime inside the digibank app.'
+  },
+  {
+    keys: ['neft', 'rtgs', 'imps', 'free', 'transfer charges'],
+    ans: 'All online NEFT, RTGS, IMPS, and UPI fund transfers initiated through the DBS digibank mobile app and internet banking are completely free (₹0 bank charges).'
+  },
+  {
+    keys: ['initial funding', 'mandatory', 'withdraw', 'deposit anytime'],
+    ans: 'Funding your account via UPI during onboarding activates instant UPI handles and lets you start earning up to 5.00% p.a. interest from Day 1. There is zero lock-in—you can transfer or withdraw your funds anytime.'
+  },
+  {
+    keys: ['account no', 'ifsc', 'link my new account', 'upi', 'lock-in'],
+    ans: 'Once Video KYC is approved (usually within minutes), your 12-digit DBS Account Number, IFSC (`DBSS0IN0811`), and Virtual Debit Card go live immediately—letting you set your UPI PIN in any UPI app right away with zero lock-in.'
+  }
+];
+
+function getDigiAnswer(query){
+  const q = query.toLowerCase().trim();
+  let best = null, bestScore = 0;
+  for(const topic of KB_TOPICS){
+    let score = 0;
+    for(const k of topic.keys){
+      if(q.includes(k)){
+        score += k.split(' ').length * 2 + (k.length / 10);
+      }
+    }
+    if(score > bestScore){ bestScore = score; best = topic; }
+  }
+  if(best && bestScore > 0) return best.ans;
+
+  const isBankRelated = /(bank|account|dbs|digibank|kyc|video|aadhaar|pan|interest|slab|mab|balance|debit|card|upi|neft|imps|nominee|fatca|rbi|ifsc|deposit)/.test(q);
+  if(isBankRelated){
+    return 'With DBS digibank Savings Account, you open your account 100% digitally via PAN + Aadhaar e-KYC and Video KYC, earn up to 5.00% p.a. progressive interest, and enjoy free online NEFT/RTGS/IMPS transfers. Tap a chip below or ask about a specific rule!';
+  }
+  return 'I’m DIGI, your DBS Bank India onboarding assistant. I can help you compare digiSavings variants, calculate progressive interest slabs, explain PAN/Aadhaar & Video KYC rules, or clarify debit card fees—ask me anything about opening your account!';
+}
+
+/* Stream & Resurfacing Engine */
+const stream = $('#stream');
+const overlay = $('#overlay');
+const mk = (tag, cls, html) => { const e = document.createElement(tag); if(cls) e.className = cls; if(html !== undefined) e.innerHTML = html; return e; };
+const scrollBottom = () => requestAnimationFrame(() => { stream.scrollTop = stream.scrollHeight; });
+
+function addEl(el, own = true){
+  stream.appendChild(el);
+  el.classList.add('in');
+  if(own) S.els.push(el);
+  scrollBottom();
+  return el;
+}
+
+function sayDigi(html){
+  const row = mk('div', 'tia-row', `<div class="tia-av">DIGI</div><div class="bubble">${html}</div>`);
+  return addEl(row);
+}
+
+function sayUser(text){
+  return addEl(mk('div', 'bubble user', esc(text)));
+}
+
+function addCard(html, cls = ''){
+  return addEl(mk('section', 'card' + (cls ? ' ' + cls : ''), html));
+}
+
+function toast(msg){
+  const t = $('#toast');
+  t.innerHTML = `<div>${esc(msg)}</div>`;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { t.innerHTML = ''; }, 2400);
+}
+
+function freeze(){
+  S.els.forEach(e => {
+    if(!e.isConnected) return;
+    $$('.btn,.add-btn', e).forEach(b => b.remove());
+    if(e.classList.contains('card')) e.classList.add('done');
+    e.inert = true;
+  });
+  S.els = [];
+}
+
+function snapClone(el){
+  const c = el.cloneNode(true);
+  $$('[id]', c).forEach(x => x.removeAttribute('id'));
+  $$('input,select,button', c).forEach(x => { x.disabled = true; });
+  $$('.btn,.add-btn', c).forEach(x => x.remove());
+  c.classList.add('snap', 'done');
+  c.inert = true;
+  return c;
+}
+
+function resurfaceActiveCard(){
+  let act = null;
+  for(let i = S.els.length - 1; i >= 0; i--){
+    const el = S.els[i];
+    if(el.isConnected && !el.inert && el.classList.contains('card')){
+      act = el;
+      break;
+    }
+  }
+  if(!act) return;
+  const frozenCopy = snapClone(act);
+  act.parentNode.insertBefore(frozenCopy, act);
+  stream.appendChild(act);
+  act.classList.add('in');
+  scrollBottom();
+}
+
+function collapseOldAi(){
+  if(S.aiLast && S.aiLast.isConnected){
+    const tx = $('.aitxt', S.aiLast);
+    if(tx) tx.classList.add('clamp');
+    $$('.fb,.rm', S.aiLast).forEach(x => x.remove());
+    S.aiLast.inert = true;
+  }
+}
+
+function renderChips(){
+  const list = (STAGE_CHIPS[S.step] || []).filter(txt => !S.usedChips[txt]);
+  const box = $('#nudges');
+  box.innerHTML = list.map(t => `<button type="button" class="nudge"><span class="spark">✦</span>${esc(t)}</button>`).join('');
+  box.hidden = !list.length;
+  $$('.nudge', box).forEach((b, idx) => {
+    b.onclick = () => {
+      const q = list[idx];
+      S.usedChips[q] = true;
+      handleAskDigi(q, 'ChipTap');
+    };
+  });
+}
+
+async function handleAskDigi(q, source){
+  sayUser(q);
+  if(source === 'FreeText'){
+    S.w = Math.max(0.38, +(S.w - 0.04).toFixed(2));
+    S.c = Math.max(0.36, +(S.c - 0.06).toFixed(2));
+  } else {
+    S.c = Math.min(0.88, +(S.c + 0.03).toFixed(2));
+  }
+  S.logs.push({ time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'}), step: S.step, source, query: q, mode: getVelocityMode() });
+  renderChips();
+
+  const typ = addEl(mk('div', 'tia-row', `<div class="tia-av">DIGI</div><div class="typing"><i></i><i></i><i></i></div>`), false);
+  await sleep(340);
+  typ.remove();
+
+  collapseOldAi();
+  const ans = getDigiAnswer(q);
+  const isLong = ans.length > 165;
+  const row = mk('div', 'tia-row', `
+    <div class="tia-av">DIGI</div>
+    <div class="bubble">
+      <div class="aitxt${isLong ? ' clamp' : ''}">${esc(ans)}</div>
+      ${isLong ? '<button type="button" class="link rm" style="font-size:11.5px;margin-top:4px">Read more</button>' : ''}
+      <div class="fb">
+        <button type="button" data-v="up" aria-pressed="false">👍 Helpful</button>
+        <button type="button" data-v="dn" aria-pressed="false">👎</button>
+      </div>
+    </div>
+  `);
+  const rm = $('.rm', row), tx = $('.aitxt', row);
+  if(rm) rm.onclick = () => {
+    const clamped = tx.classList.contains('clamp');
+    tx.classList.toggle('clamp');
+    rm.textContent = clamped ? 'Show less' : 'Read more';
+  };
+  $$('.fb button', row).forEach(btn => {
+    btn.onclick = () => {
+      const next = btn.getAttribute('aria-pressed') !== 'true';
+      $$('.fb button', row).forEach(x => x.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', String(next));
+      toast(next ? 'Feedback logged for DIGI model tuning' : 'Feedback cleared');
+    };
+  });
+  addEl(row);
+  S.aiLast = row;
+  resurfaceActiveCard();
+}
+
+/* Composer Wiring */
+const tiaInput = $('#tiaInput'), tiaSend = $('#tiaSend');
+tiaInput.addEventListener('input', () => { tiaSend.disabled = !tiaInput.value.trim(); });
+$('#tiaForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = tiaInput.value.trim();
+  if(!q) return;
+  tiaInput.value = '';
+  tiaSend.disabled = true;
+  handleAskDigi(q, 'FreeText');
+});
+
+/* Step Router */
+const STEPS = {};
+
+function updateBack(){
+  $('#back').hidden = S.hist.length <= 1 || S.step === 'splash';
+}
+
+function goStep(step, pushHist = true){
+  freeze();
+  S.step = step;
+  if(pushHist && S.hist[S.hist.length - 1] !== step) S.hist.push(step);
+  S.w = Math.min(0.92, +(S.w + 0.03).toFixed(2));
+  S.c = Math.min(0.92, +(S.c + 0.03).toFixed(2));
+  updateBack();
+  renderChips();
+  STEPS[step]();
+}
+
+$('#back').onclick = () => {
+  if(S.hist.length <= 1) return;
+  S.hist.pop();
+  const prev = S.hist[S.hist.length - 1];
+  sayUser('Go back');
+  goStep(prev, false);
+};
+
+/* STEP 0: Clean Entry Page + Animated Onboarding Loader */
+STEPS.splash = function(){
+  const c = addEl(mk('section', 'hero-card', `
+    <div class="hero-tag">🏦 DBS BANK INDIA · DIGIBANK</div>
+    <h2>Open Your Savings Account in 3 Minutes!</h2>
+    <div class="hero-pills">
+      <span class="hero-pill">Up to 5.00% p.a. Interest*</span>
+      <span class="hero-pill">Zero-Balance Option</span>
+      <span class="hero-pill">100% Digital Video KYC</span>
+    </div>
+    <div class="hero-cta-box">
+      <div class="promo">Instant Account No. &amp; Virtual Visa Debit Card · ₹5L DICGC Insured</div>
+      <button type="button" class="btn block" id="startBtn">Open Savings Account</button>
+    </div>
+  `));
+
+  $('#startBtn', c).onclick = async () => {
+    $('#startBtn', c).disabled = true;
+    sayUser('Open Savings Account');
+    const loader = addEl(mk('div', 'loader-card', `
+      <div class="loader-head">
+        <div class="loader-spin"></div>
+        <div>
+          <b style="font-size:13.5px;color:var(--dbs-dark)">Preparing your digibank onboarding…</b>
+          <div style="font-size:11px;color:var(--ink2)">Zero paperwork · RBI V-CIP enabled</div>
+        </div>
+      </div>
+      <div class="loader-steps" id="lSteps"></div>
+    `), false);
+
+    const msgs = [
+      'Checking digiSavings variants & 5% p.a. interest slabs…',
+      'Enabling instant PAN & UIDAI Aadhaar e-KYC…',
+      'Checking Video KYC agent availability…',
+      'Setting up DIGI your onboarding assistant…'
+    ];
+    for(let i = 0; i <= msgs.length; i++){
+      $('#lSteps', loader).innerHTML = msgs.map((m, idx) => {
+        const cls = idx < i ? 'done' : (idx === i ? 'active' : '');
+        const ic = idx < i ? '✓' : (idx === i ? '✦' : (idx + 1));
+        return `<div class="l-step ${cls}"><span class="l-dot">${ic}</span><span>${m}</span></div>`;
+      }).join('');
+      if(i < msgs.length) await sleep(400);
+    }
+    await sleep(200);
+    loader.remove();
+    goStep('mobile_lead');
+  };
+};
+
+/* STEP 1: Mobile, Email & PIN Serviceability */
+STEPS.mobile_lead = function(){
+  sayDigi('Welcome to <b>DBS digibank</b>! Enter your Aadhaar-linked mobile number and PIN code so I can unlock the right savings account tier for you.');
+  const c = addCard(`
+    <div class="fld">
+      <label class="l" for="mobIn">Aadhaar-Linked Mobile Number</label>
+      <input id="mobIn" type="tel" maxlength="10" value="${esc(S.mobile)}" placeholder="9820451190">
+      <div style="font-size:11px;color:var(--ink3);margin-top:3px">Used for instant UIDAI OTP verification &amp; UPI setup.</div>
+    </div>
+    <div class="fld">
+      <label class="l" for="mailIn">Email Address (for Statements &amp; Alerts)</label>
+      <input id="mailIn" type="email" value="${esc(S.email)}" placeholder="name@email.com">
+    </div>
+    <div class="fld">
+      <label class="l" for="pinIn">Current Communication PIN Code</label>
+      <input id="pinIn" type="text" inputmode="numeric" maxlength="6" value="${esc(S.pin)}" placeholder="122002">
+      <div class="sub-ok" id="cityLbl">✓ ${PIN_MAP[S.pin] || 'GURUGRAM, HARYANA'} · V-CIP &amp; Card Delivery Active</div>
+    </div>
+    <div class="tog-row">
+      <div class="qt">Opening via Corporate Salary tie-up? <span style="color:var(--green);font-weight:700">(Unlocks ₹0 MAB)</span></div>
+      <button type="button" class="sw" id="salSw" role="switch" aria-checked="${S.isSalariedZero}"></button>
+      <span class="sw-lbl" id="salTxt">${S.isSalariedZero ? 'Yes' : 'No'}</span>
+    </div>
+    <button type="button" class="btn block" id="mNext" style="margin-top:10px">Explore Account Variants</button>
+  `);
+
+  $('#pinIn', c).oninput = e => {
+    S.pin = e.target.value.replace(/\D/g, '').slice(0, 6);
+    e.target.value = S.pin;
+    $('#cityLbl', c).textContent = S.pin.length === 6 ? `✓ ${PIN_MAP[S.pin] || 'GURUGRAM, HARYANA'} · V-CIP & Card Delivery Active` : 'Enter 6-digit PIN code';
+  };
+
+  $('#salSw', c).onclick = () => {
+    S.isSalariedZero = !S.isSalariedZero;
+    if(S.isSalariedZero) S.variant = 'zero';
+    $('#salSw', c).setAttribute('aria-checked', String(S.isSalariedZero));
+    $('#salTxt', c).textContent = S.isSalariedZero ? 'Yes' : 'No';
+  };
+
+  $('#mNext', c).onclick = () => {
+    const m = $('#mobIn', c).value.replace(/\D/g, '').slice(0, 10);
+    if(m.length !== 10){ toast('Enter a valid 10-digit mobile number'); return; }
+    if(S.pin.length !== 6){ toast('Enter a valid 6-digit PIN code'); return; }
+    S.mobile = m;
+    S.email = $('#mailIn', c).value.trim();
+    sayUser(`Mobile +91 ${S.mobile} · PIN ${S.pin}`);
+    goStep('variant_select');
+  };
+};
+
+/* STEP 2: Account Variant Selection & Live Interest Calculator */
+STEPS.variant_select = function(){
+  sayDigi('Choose your <b>digiSavings</b> variant below. Use the balance selector to see how DBS’s progressive slabs earn up to <b>5.00% p.a.</b>');
+  const c = addCard(`
+    <div class="plans-grid" id="vGrid"></div>
+    <div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px" id="vMeta"></div>
+    <div class="q-bar">
+      <div>
+        <div style="font-size:10px;color:var(--ink2);font-weight:700">ESTIMATED ANNUAL INTEREST</div>
+        <b id="intVal" style="color:var(--green)">${inr(calcAnnualInterest(S.calcBal))} / yr</b>
+      </div>
+      <div style="display:flex;gap:4px">
+        ${[50000,300000,800000,1500000].map(b => `<button type="button" class="m-chip bal-btn" data-b="${b}" aria-pressed="${S.calcBal===b}" style="padding:4px 7px;font-size:10.5px">₹${b>=100000?(b/100000)+'L':'50K'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn sec" id="cmpBtn">Compare Tiers</button>
+      <button type="button" class="btn" id="vNext">Select ${VARIANTS[S.variant].name.split(' ')[0]}</button>
+    </div>
+  `);
+
+  function paintVariants(){
+    $('#vGrid', c).innerHTML = Object.values(VARIANTS).map(v => `
+      <button type="button" class="p-card" data-v="${v.id}" aria-checked="${S.variant===v.id}">
+        <span class="p-badge ${v.badgeCls}">${v.badge}</span>
+        <div class="p-name">${v.name}</div>
+        <span class="p-off">Up to 5% p.a.</span>
+        <div class="p-price">${v.mab === 0 ? '₹0 MAB' : inr(v.mab)}</div>
+        <div class="p-gst">${v.mab === 0 ? 'Zero Balance' : 'Monthly Avg Bal'}</div>
+      </button>
+    `).join('');
+    const sel = VARIANTS[S.variant];
+    $('#vMeta', c).innerHTML = `
+      <div style="font-weight:700;color:var(--dbs-dark);font-size:12.5px;margin-bottom:3px">${sel.name} (${sel.mabTxt})</div>
+      <div style="font-size:11.5px;color:var(--ink2)">${sel.desc}</div>
+    `;
+    $('#intVal', c).textContent = `${inr(calcAnnualInterest(S.calcBal))} / yr`;
+    $('#vNext', c).textContent = `Continue with ${sel.name.split(' ')[0]}`;
+
+    $$('.p-card', c).forEach(b => b.onclick = () => {
+      S.variant = b.dataset.v;
+      paintVariants();
+    });
+  }
+
+  $$('.bal-btn', c).forEach(b => b.onclick = () => {
+    S.calcBal = Number(b.dataset.b);
+    $$('.bal-btn', c).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    paintVariants();
+  });
+
+  $('#cmpBtn', c).onclick = () => openCompareSheet();
+  $('#vNext', c).onclick = () => {
+    sayUser(`Selected ${VARIANTS[S.variant].name} (${VARIANTS[S.variant].mabTxt})`);
+    goStep('kyc_pan_aadhaar');
+  };
+  paintVariants();
+};
+
+/* STEP 3: Paperless PAN & Aadhaar OTP e-KYC */
+STEPS.kyc_pan_aadhaar = function(){
+  sayDigi('Step 1 of 4: Let’s verify your <b>PAN</b> and <b>Aadhaar</b> via UIDAI OTP so your name, DOB, and address auto-fill in seconds.');
+  const c = addCard(`
+    <div class="fld">
+      <label class="l" for="panIn">Permanent Account Number (PAN)</label>
+      <input id="panIn" type="text" maxlength="10" value="${esc(S.pan)}" style="text-transform:uppercase" placeholder="BZQPA0719Q">
+    </div>
+    <div class="fld">
+      <label class="l" for="aadIn">Aadhaar Number (Last 4 digits shown for demo)</label>
+      <div style="display:flex;gap:6px">
+        <input id="aadIn" type="text" maxlength="14" value="XXXX-XXXX-${esc(S.aadhaarLast4)}">
+        <button type="button" class="btn sec" id="sendOtpBtn" style="border-radius:10px;padding:0 12px">${S.eKycDone ? '✓ Verified' : 'Send OTP'}</button>
+      </div>
+      <div class="sub-ok" id="ekycStat">${S.eKycDone ? '✓ UIDAI Aadhaar e-KYC & PAN Verified' : 'Encrypted UIDAI token verification · Zero paperwork'}</div>
+    </div>
+    <div id="otpBox" style="display:none;background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;text-align:center">
+      <div style="font-size:11.5px;color:var(--ink2)">Enter 4-digit UIDAI OTP sent to <b>${esc(S.mobile)}</b> (use any 4 digits, e.g. 1234)</div>
+      <div class="otp-row">
+        <input class="o-in" maxlength="1" inputmode="numeric">
+        <input class="o-in" maxlength="1" inputmode="numeric">
+        <input class="o-in" maxlength="1" inputmode="numeric">
+        <input class="o-in" maxlength="1" inputmode="numeric">
+      </div>
+      <button type="button" class="btn" id="confOtpBtn" style="min-height:34px;font-size:12px">Verify Aadhaar OTP</button>
+    </div>
+    <div id="fetchedCard" style="display:${S.eKycDone?'block':'none'};background:var(--green-bg);border:1px solid #BCEAD5;border-radius:12px;padding:10px;margin-bottom:10px;font-size:12px">
+      <b style="color:var(--green)">✓ Auto-Fetched from UIDAI / CKYC:</b>
+      <div style="margin-top:4px;color:var(--ink)"><b>${esc(S.fullName)}</b> · DOB: ${esc(S.dob)}</div>
+      <div style="color:var(--ink2);font-size:11px">${esc(S.address)}</div>
+    </div>
+    <button type="button" class="btn block" id="kNext">Continue</button>
+  `);
+
+  $('#sendOtpBtn', c).onclick = () => {
+    $('#otpBox', c).style.display = 'block';
+    $('.o-in', c).focus();
+  };
+
+  const oIns = $$('.o-in', c);
+  oIns.forEach((inp, i) => {
+    inp.oninput = () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+      if(inp.value && i < 3) oIns[i + 1].focus();
+    };
+  });
+
+  $('#confOtpBtn', c).onclick = () => {
+    const code = oIns.map(x => x.value).join('');
+    if(code.length < 4){ toast('Enter all 4 OTP digits'); return; }
+    S.eKycDone = true;
+    $('#otpBox', c).style.display = 'none';
+    $('#sendOtpBtn', c).textContent = '✓ Verified';
+    $('#ekycStat', c).textContent = '✓ UIDAI Aadhaar e-KYC & PAN Verified';
+    $('#fetchedCard', c).style.display = 'block';
+    toast('Aadhaar & PAN verified! Profile auto-populated.');
+  };
+
+  $('#kNext', c).onclick = () => {
+    S.pan = $('#panIn', c).value.trim().toUpperCase() || 'BZQPA0719Q';
+    S.eKycDone = true;
+    sayUser(`PAN ${S.pan} & Aadhaar e-KYC Verified`);
+    goStep('personal_profile');
+  };
+};
+
+/* STEP 4: FATCA, Occupation & Income Profile */
+STEPS.personal_profile = function(){
+  sayDigi('Step 2 of 4: Just confirm your occupation, annual income band, and RBI FATCA tax residency declaration.');
+  const c = addCard(`
+    <div class="fld">
+      <label class="l" for="occSel">Occupation</label>
+      <select id="occSel">
+        ${['Salaried - Private Sector','Salaried - Public / Govt','Self-Employed / Business','Professional (Doctor/CA/Tech)','Student / Homemaker'].map(o => `<option value="${o}" ${S.occupation===o?'selected':''}>${o}</option>`).join('')}
+      </select>
+    </div>
+    <div class="fld">
+      <label class="l" for="incSel">Gross Annual Income</label>
+      <select id="incSel">
+        ${['Up to ₹5L','₹5L – ₹10L','₹10L – ₹25L','₹25L – ₹50L','Above ₹50L'].map(i => `<option value="${i}" ${S.incomeSlab===i?'selected':''}>${i}</option>`).join('')}
+      </select>
+    </div>
+    <div class="tog-row">
+      <div class="qt">I confirm I am a tax resident <b>solely of India</b> (FATCA / CRS)</div>
+      <button type="button" class="sw" id="fatcaSw" role="switch" aria-checked="${S.indianTaxOnly}"></button>
+      <span class="sw-lbl" id="fatcaTxt">${S.indianTaxOnly ? 'Yes' : 'No'}</span>
+    </div>
+    <div class="tog-row">
+      <div class="qt">Are you a Politically Exposed Person (PEP) or related to one?</div>
+      <button type="button" class="sw" id="pepSw" role="switch" aria-checked="${S.isPep}"></button>
+      <span class="sw-lbl" id="pepTxt">${S.isPep ? 'Yes' : 'No'}</span>
+    </div>
+    <button type="button" class="btn block" id="pNext" style="margin-top:10px">Save &amp; Continue</button>
+  `);
+
+  $('#fatcaSw', c).onclick = () => {
+    S.indianTaxOnly = !S.indianTaxOnly;
+    $('#fatcaSw', c).setAttribute('aria-checked', String(S.indianTaxOnly));
+    $('#fatcaTxt', c).textContent = S.indianTaxOnly ? 'Yes' : 'No';
+  };
+  $('#pepSw', c).onclick = () => {
+    S.isPep = !S.isPep;
+    $('#pepSw', c).setAttribute('aria-checked', String(S.isPep));
+    $('#pepTxt', c).textContent = S.isPep ? 'Yes' : 'No';
+  };
+
+  $('#pNext', c).onclick = () => {
+    if(!S.indianTaxOnly){ toast('Foreign tax residents must open an NRE/NRO account'); return; }
+    S.occupation = $('#occSel', c).value;
+    S.incomeSlab = $('#incSel', c).value;
+    sayUser(`${S.occupation} (${S.incomeSlab}) · Indian Tax Resident`);
+    goStep('debit_card_nominee');
+  };
+};
+
+/* STEP 5: Debit Card Selection & Nominee */
+STEPS.debit_card_nominee = function(){
+  sayDigi('Step 3 of 4: Pick your Visa Debit Card preference (your <b>Virtual Visa Card is free</b> and works instantly) and confirm your account nominee.');
+  const c = addCard(`
+    <div style="font-weight:800;color:var(--dbs-dark);font-size:13px;margin-bottom:6px">1. Choose Debit Card</div>
+    <div id="cardList">
+      ${CARDS.map(cd => {
+        const on = S.cardType === cd.id;
+        return `
+          <div class="addon ${on?'on':''}" data-id="${cd.id}">
+            <div>
+              <b>${esc(cd.name)}</b>
+              <p>${esc(cd.desc)}</p>
+              <span style="font-weight:800;font-size:12px;color:${cd.fee===0?'var(--green)':'var(--dbs-dark)'}">${cd.fee===0 ? '₹0 Annual Fee' : inr(cd.fee) + ' / yr from 2nd yr'}</span>
+            </div>
+            <button type="button" class="add-btn">${on ? '✓ Selected' : 'Select'}</button>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div style="font-weight:800;color:var(--dbs-dark);font-size:13px;margin:10px 0 6px;padding-top:8px;border-top:1px solid var(--line)">2. Account Nominee (RBI Recommended)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="fld">
+        <label class="l" for="nomName">Nominee Name</label>
+        <input id="nomName" type="text" value="${esc(S.nomineeName)}">
+      </div>
+      <div class="fld">
+        <label class="l" for="nomRel">Relationship</label>
+        <select id="nomRel">
+          ${['Mother','Father','Spouse','Son','Daughter'].map(r => `<option value="${r}" ${S.nomineeRel===r?'selected':''}>${r}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <button type="button" class="btn block" id="dNext">Continue to KYC Mode</button>
+  `);
+
+  $$('.addon', c).forEach(row => {
+    $('.add-btn', row).onclick = () => {
+      S.cardType = row.dataset.id;
+      $$('.addon', c).forEach(r => {
+        const active = r.dataset.id === S.cardType;
+        r.classList.toggle('on', active);
+        $('.add-btn', r).textContent = active ? '✓ Selected' : 'Select';
+      });
+    };
+  });
+
+  $('#dNext', c).onclick = () => {
+    S.nomineeName = $('#nomName', c).value.trim() || 'Meenakshi';
+    S.nomineeRel = $('#nomRel', c).value;
+    const chosen = CARDS.find(x => x.id === S.cardType);
+    sayUser(`${chosen.name} · Nominee: ${S.nomineeName} (${S.nomineeRel})`);
+    goStep('kyc_mode');
+  };
+};
+
+/* STEP 6: Video KYC (V-CIP) vs OTP-Based KYC */
+STEPS.kyc_mode = function(){
+  sayDigi('Step 4 of 4: Choose how you want to complete KYC. <b>Video KYC (V-CIP)</b> takes under 3 minutes and removes all RBI balance caps.');
+  const c = addCard(`
+    <div class="addon ${S.kycMode==='vcip'?'on':''}" data-m="vcip">
+      <div>
+        <b>Instant Video KYC (V-CIP) · Recommended</b>
+        <p>3-minute video call with a DBS officer (8 AM – 10 PM). Unlocks unlimited deposits, full chequebook &amp; physical card.</p>
+        <span style="font-size:11px;font-weight:700;color:var(--green)">✓ Agent wait time: &lt; 30 seconds</span>
+      </div>
+      <button type="button" class="add-btn">${S.kycMode==='vcip'?'✓ Selected':'Select'}</button>
+    </div>
+    <div class="addon ${S.kycMode==='otp'?'on':''}" data-m="otp">
+      <div>
+        <b>OTP-Based Limited KYC (Upgrade Later)</b>
+        <p>Open instantly without video call. Capped at ₹1 Lakh max balance &amp; ₹2 Lakhs annual credits per RBI norms.</p>
+        <span style="font-size:11px;font-weight:600;color:var(--amber)">Must complete Video KYC within 12 months</span>
+      </div>
+      <button type="button" class="add-btn">${S.kycMode==='otp'?'✓ Selected':'Select'}</button>
+    </div>
+    <button type="button" class="btn block" id="kmNext" style="margin-top:6px">Proceed to Initial Funding</button>
+  `);
+
+  $$('.addon', c).forEach(row => {
+    $('.add-btn', row).onclick = () => {
+      S.kycMode = row.dataset.m;
+      $$('.addon', c).forEach(r => {
+        const active = r.dataset.m === S.kycMode;
+        r.classList.toggle('on', active);
+        $('.add-btn', r).textContent = active ? '✓ Selected' : 'Select';
+      });
+    };
+  });
+
+  $('#kmNext', c).onclick = () => {
+    sayUser(S.kycMode === 'vcip' ? 'Selected Instant Video KYC (V-CIP)' : 'Selected OTP-Based Limited KYC');
+    goStep('initial_funding');
+  };
+};
+
+/* STEP 7: Initial UPI Funding */
+STEPS.initial_funding = function(){
+  const v = VARIANTS[S.variant];
+  if(v.mab === 0 && S.fundAmount === 10000) S.fundAmount = 1000;
+  sayDigi(`Fund your new <b>${v.name}</b> via UPI to activate your account immediately—there is <b>zero lock-in</b> and you start earning interest from Day 1.`);
+  const presets = v.mab === 0 ? [0, 1000, 5000, 25000] : [5000, 10000, 25000, 100000];
+  const c = addCard(`
+    <div class="q-bar">
+      <div>
+        <div style="font-size:10px;color:var(--ink2);font-weight:700">INITIAL DEPOSIT (UPI)</div>
+        <b id="fVal">${inr(S.fundAmount)}</b>
+      </div>
+      <div style="font-size:11px;color:var(--green);font-weight:700">${v.mabTxt}</div>
+    </div>
+    <div class="m-chips">
+      ${presets.map(amt => `<button type="button" class="m-chip f-btn" data-a="${amt}" aria-pressed="${S.fundAmount===amt}">${amt===0?'₹0 (Fund Later)':inr(amt)}</button>`).join('')}
+    </div>
+    <div style="background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:11.5px;color:var(--ink2);margin-bottom:10px">
+      💡 Funding ₹2L+ unlocks the <b>5.00% p.a.</b> progressive interest slab right away. Zero lock-in—withdraw anytime via UPI/IMPS.
+    </div>
+    <button type="button" class="btn block" id="fNext">Review &amp; Activate Account</button>
+  `);
+
+  $$('.f-btn', c).forEach(b => b.onclick = () => {
+    S.fundAmount = Number(b.dataset.a);
+    $('#fVal', c).textContent = inr(S.fundAmount);
+    $$('.f-btn', c).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  });
+
+  $('#fNext', c).onclick = () => {
+    sayUser(`Initial UPI Funding: ${inr(S.fundAmount)}`);
+    goStep('review_activate');
+  };
+};
+
+/* STEP 8: Final Review & Instant Account Activation */
+STEPS.review_activate = function(){
+  const v = VARIANTS[S.variant];
+  const cd = CARDS.find(x => x.id === S.cardType);
+  sayDigi(`Almost done, <b>${esc(S.fullName)}</b>! Review your digibank summary below to generate your Account Number, IFSC, and Virtual Visa Card.`);
+  const c = addCard(`
+    <div style="background:var(--green-bg);color:var(--green);font-weight:800;font-size:12px;text-align:center;padding:7px;border-radius:10px;margin-bottom:10px">
+      ✓ PAN, Aadhaar e-KYC &amp; FATCA Verified
+    </div>
+    <div class="sum-box">
+      <div style="font-weight:800;color:var(--dbs-dark);font-size:12.5px;margin-bottom:4px">Account Summary</div>
+      <div class="sum-row"><span>Account Variant</span><b>${v.name}</b></div>
+      <div class="sum-row"><span>Balance Requirement</span><b>${v.mabTxt}</b></div>
+      <div class="sum-row"><span>Interest Rate</span><b style="color:var(--green)">Up to 5.00% p.a.</b></div>
+      <div class="sum-row"><span>Debit Card</span><b>${cd.name.replace(' (Free)','')}</b></div>
+      <div class="sum-row"><span>KYC Mode</span><b>${S.kycMode==='vcip'?'Video KYC (Full Limits)':'OTP KYC (₹1L Cap)'}</b></div>
+    </div>
+    <div class="sum-box">
+      <div style="font-weight:800;color:var(--dbs-dark);font-size:12.5px;margin-bottom:4px">Holder &amp; Nominee</div>
+      <div class="sum-row"><span>Holder</span><b>${esc(S.fullName)} (${esc(S.pan)})</b></div>
+      <div class="sum-row"><span>Nominee</span><b>${esc(S.nomineeName)} (${esc(S.nomineeRel)})</b></div>
+      <div class="sum-row"><span>Initial UPI Deposit</span><b>${inr(S.fundAmount)}</b></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:11.5px;margin:8px 0 12px;cursor:pointer">
+      <input type="checkbox" id="tncChk" ${S.tncAgreed?'checked':''} style="margin-top:2px">
+      <span>I agree to the DBS Bank India <b>Savings Account Terms</b>, Schedule of Charges, and RBI KYC guidelines.</span>
+    </label>
+    <button type="button" class="btn block" id="actBtn" ${S.tncAgreed?'':'disabled'}>${S.fundAmount>0 ? 'Pay ' + inr(S.fundAmount) + ' via UPI & Activate' : 'Activate Account Now'}</button>
+  `);
+
+  $('#tncChk', c).onchange = e => {
+    S.tncAgreed = e.target.checked;
+    $('#actBtn', c).disabled = !S.tncAgreed;
+  };
+
+  $('#actBtn', c).onclick = async () => {
+    $('#actBtn', c).disabled = true;
+    sayUser('Confirm & Activate Savings Account');
+    const proc = addEl(mk('div', 'loadline', `<span class="spark">✦</span><span>Verifying UPI &amp; provisioning DBS Account Number + Virtual Visa Card…</span>`), false);
+    await sleep(900);
+    proc.remove();
+    freeze();
+    addCard(`
+      <div style="text-align:center;padding:8px 4px">
+        <div style="width:48px;height:48px;border-radius:50%;background:var(--green);color:#fff;font-size:24px;display:grid;place-items:center;margin:0 auto 10px">✓</div>
+        <h3 style="color:var(--green);font-size:17px;margin-bottom:4px">digibank Account Active!</h3>
+        <div style="font-size:12px;color:var(--ink2);margin-bottom:12px">A/C No: <b>8810${Math.floor(10000000+Math.random()*90000000)}</b> · IFSC: <b>DBSS0IN0811</b></div>
+        <div class="sum-box" style="text-align:left">
+          <div class="sum-row"><span>Account Tier</span><b>${v.name}</b></div>
+          <div class="sum-row"><span>Opening Balance</span><b>${inr(S.fundAmount)}</b></div>
+          <div class="sum-row"><span>Virtual Visa Card</span><b style="color:var(--green)">Active (Ready for UPI)</b></div>
+        </div>
+        <button type="button" class="btn sec block" id="restartBtn" style="margin-top:8px">Restart Onboarding Demo</button>
+      </div>
+    `);
+    $('#restartBtn').onclick = () => {
+      stream.innerHTML = '';
+      S.hist = [];
+      S.els = [];
+      S.usedChips = {};
+      S.tncAgreed = false;
+      goStep('splash');
+    };
+  };
+};
+
+/* Compare Account Variants Sheet */
+function openCompareSheet(){
+  const wrap = mk('div', '', `
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="sh-h"><h2>Compare DBS digibank Savings Tiers</h2><button type="button" class="xbtn">✕</button></div>
+      <div class="sh-b">
+        <table class="tbl">
+          <thead><tr><th>Feature</th><th>digiSavings Standard</th><th>Zero-Balance / Salary</th><th>digibank PRIME</th></tr></thead>
+          <tbody>
+            <tr><td><b>Monthly Avg Balance</b></td><td>₹10,000</td><td>₹0 (Zero MAB)</td><td>₹1,00,000 TRV/MAB</td></tr>
+            <tr><td><b>Interest Rate</b></td><td>Up to 5.00% p.a.</td><td>Up to 5.00% p.a.</td><td>Up to 5.00% p.a.</td></tr>
+            <tr><td><b>Debit Card</b></td><td>Visa Platinum (₹150/yr)</td><td>Visa Classic / Corp</td><td>Visa Signature (Free)</td></tr>
+            <tr><td><b>Airport Lounge</b></td><td>Paid / Select offers</td><td>Standard</td><td>2 Complimentary / Qtr</td></tr>
+            <tr><td><b>NEFT / RTGS / IMPS</b></td><td>Free Online</td><td>Free Online</td><td>Free Online + Priority</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `);
+  overlay.appendChild(wrap);
+  $('.xbtn', wrap).onclick = () => wrap.remove();
+  $('.scrim', wrap).onclick = () => wrap.remove();
+}
+
+/* PM Telemetry & Architecture Drawer */
+$('#pmBtn').onclick = () => {
+  const wrap = mk('div', '', `
+    <div class="scrim"></div>
+    <div class="sheet">
+      <div class="sh-h"><h2>PM Telemetry &amp; DBS Onboarding UX</h2><button type="button" class="xbtn">✕</button></div>
+      <div class="sh-b">
+        <div class="kpi-grid">
+          <div class="kpi"><span>Willingness (W)</span><b>${S.w.toFixed(2)}</b></div>
+          <div class="kpi"><span>Confidence (C)</span><b>${S.c.toFixed(2)}</b></div>
+          <div class="kpi"><span>Velocity Mode</span><b>${getVelocityMode().replace(' Mode','')}</b></div>
+        </div>
+        <div style="font-size:12px;color:var(--ink2);margin-bottom:10px">
+          <b>Active Step:</b> <code>${S.step}</code> · <b>Variant:</b> ${VARIANTS[S.variant].name} (${VARIANTS[S.variant].mabTxt})
+        </div>
+        <b style="font-size:12.5px;color:var(--dbs-dark)">Traditional Bank Form vs. DIGI Conversational Funnel</b>
+        <table class="tbl" style="margin-bottom:12px">
+          <thead><tr><th>Friction Point</th><th>Legacy Account Form</th><th>DIGI Conversational Flow</th></tr></thead>
+          <tbody>
+            <tr><td><b>MAB &amp; Interest Slabs</b></td><td>Fine-print PDF tariff tables</td><td>Interactive balance calculator + DIGI chips</td></tr>
+            <tr><td><b>e-KYC &amp; FATCA Doubts</b></td><td>Abandonment at PAN/Aadhaar/PEP</td><td>Inline RBI explanations + active card resurfacing</td></tr>
+            <tr><td><b>V-CIP vs OTP KYC</b></td><td>Unclear regulatory caps</td><td>Side-by-side limit comparison + instant funding</td></tr>
+          </tbody>
+        </table>
+        <b style="font-size:12.5px;color:var(--dbs-dark)">Live Session Q&amp;A Log (${S.logs.length})</b>
+        ${S.logs.length ? `<table class="tbl"><thead><tr><th>Time</th><th>Step</th><th>Type</th><th>Query</th></tr></thead><tbody>${S.logs.map(l => `<tr><td>${l.time}</td><td>${l.step}</td><td>${l.source}</td><td>${esc(l.query)}</td></tr>`).join('')}</tbody></table>` : '<div style="font-size:11.5px;color:var(--ink3);margin-top:4px">Tap any DIGI suggestion chip or ask a question to populate live telemetry.</div>'}
+      </div>
+    </div>
+  `);
+  overlay.appendChild(wrap);
+  $('.xbtn', wrap).onclick = () => wrap.remove();
+  $('.scrim', wrap).onclick = () => wrap.remove();
+};
+
+/* Boot */
+goStep('splash');
+})();
+</script>
+</body>
+</html>
